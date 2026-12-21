@@ -268,7 +268,6 @@ def ask_main_agent(
     return "Model se response nahi aaya. API key ya model access check karein."
 
 
-# Default: no agent active until user asks a question
 if "active_agent_id" not in st.session_state:
     st.session_state.active_agent_id = None
 if "qa_history" not in st.session_state:
@@ -372,7 +371,6 @@ if active_agent:
             '<text x="500" y="48" text-anchor="middle" font-size="12" fill="#1b7f4b" font-weight="700">Row 2 Active Link</text>'
         )
 else:
-    # Neutral connector lines when idle (no agent triggered yet)
     svg_lines = [
         '<line x1="500" y1="0" x2="500" y2="24" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
         '<line x1="166" y1="24" x2="833" y2="24" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
@@ -452,4 +450,14 @@ if prompt:
         {
             "question": prompt,
             "answer": reply,
-            "routed_to": routed
+            "routed_to": routed_agent["name"],
+        }
+    )
+    st.rerun()
+
+for item in reversed(st.session_state.qa_history):
+    with st.chat_message("user"):
+        st.markdown(item["question"])
+    with st.chat_message("assistant"):
+        st.caption(f"Main Agent → ✅ {item['routed_to']}")
+        st.markdown(item["answer"])
