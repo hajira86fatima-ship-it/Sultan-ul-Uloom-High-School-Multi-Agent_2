@@ -275,4 +275,148 @@ st.markdown(
     """
     <style>
     .school-banner { text-align: center; padding: 6px 10px 2px 10px; }
-    .school-title { font-size:
+    .school-title { font-size: 38px; font-weight: 800; color: #0f3d2e; margin: 0; line-height: 1.15; }
+    .main-hub-compact {
+        display: flex; align-items: center; justify-content: center; gap: 14px;
+        background: linear-gradient(135deg, #0f3d2e 0%, #1b5e47 100%);
+        color: #ffffff; border-radius: 16px; padding: 10px 18px;
+        margin: 8px auto 2px auto; max-width: 460px;
+    }
+    .main-avatar {
+        width: 54px; height: 54px; border-radius: 50%; object-fit: cover;
+        border: 2px solid #a7f3d0; background: #ffffff;
+        display: flex; align-items: center; justify-content: center; font-size: 24px; color: #0f3d2e;
+    }
+    .agent-node {
+        border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px;
+        background: #ffffff; text-align: center; min-height: 165px; opacity: 0.45;
+    }
+    .agent-node.active {
+        border: 2.5px solid #1b7f4b; background: #edf9f1; opacity: 1;
+        box-shadow: 0 6px 18px rgba(27, 127, 75, 0.18);
+    }
+    .agent-avatar {
+        width: 66px; height: 66px; border-radius: 50%; object-fit: cover;
+        margin: 0 auto 8px auto; display: flex; align-items: center; justify-content: center;
+        font-size: 28px; background: #f1f5f9; border: 2px solid #cbd5e1;
+    }
+    .tick-badge {
+        display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px;
+        font-size: 12px; font-weight: 700; background: #1b7f4b; color: #ffffff;
+    }
+    .idle-badge {
+        display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px;
+        font-size: 12px; background: #f1f5f9; color: #64748b;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+active_agent = next(a for a in SPECIALIST_AGENTS if a["id"] == st.session_state.active_agent_id)
+main_img = match_agent_image("main", images, 0)
+main_avatar_html = (
+    f'<img class="main-avatar" src="{main_img}" alt="Main Agent"/>'
+    if main_img
+    else '<div class="main-avatar">🧠</div>'
+)
+
+st.markdown(
+    '<div class="school-banner"><h1 class="school-title">🏫 Sultan Ul Uloom High School</h1></div>',
+    unsafe_allow_html=True,
+)
+st.markdown(
+    f"""
+    <div class="main-hub-compact">
+        {main_avatar_html}
+        <div style="text-align:left;">
+            <div style="font-size:17px;font-weight:700;">Main Agent</div>
+            <div style="font-size:12px;opacity:0.92;">Attached To → ✅ {active_agent['name']}</div>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+ax = active_agent["x"]
+row_num = 1 if st.session_state.active_agent_id in {"admissions", "library", "academics"} else 2
+svg_lines = [
+    '<line x1="500" y1="0" x2="500" y2="24" stroke="#1b7f4b" stroke-width="3.5"/>',
+    f'<line x1="500" y1="24" x2="{ax}" y2="24" stroke="#1b7f4b" stroke-width="3.5"/>',
+    f'<line x1="{ax}" y1="24" x2="{ax}" y2="56" stroke="#1b7f4b" stroke-width="3.5"/>',
+]
+if row_num == 2:
+    svg_lines.append(
+        '<text x="500" y="48" text-anchor="middle" font-size="12" fill="#1b7f4b" font-weight="700">Row 2 Active Link</text>'
+    )
+
+st.markdown(
+    f'<svg viewBox="0 0 1000 56" style="width:100%;height:48px;display:block;">{"".join(svg_lines)}</svg>',
+    unsafe_allow_html=True,
+)
+
+cols = st.columns(3)
+for idx, agent in enumerate(SPECIALIST_AGENTS):
+    is_active = agent["id"] == st.session_state.active_agent_id
+    img_uri = match_agent_image(agent["id"], images, idx)
+    avatar_html = (
+        f'<img class="agent-avatar" src="{img_uri}" alt="{agent["name"]}"/>'
+        if img_uri
+        else f'<div class="agent-avatar">{agent["emoji"]}</div>'
+    )
+    badge_html = '<div class="tick-badge">✅ Active</div>' if is_active else '<div class="idle-badge">Standby</div>'
+    cls = "agent-node active" if is_active else "agent-node"
+    with cols[idx % 3]:
+        st.markdown(
+            f'<div class="{cls}">{avatar_html}<div style="font-weight:700;font-size:15px;">{agent["name"]}</div>{badge_html}</div>',
+            unsafe_allow_html=True,
+        )
+
+with st.sidebar:
+    st.header("Hub Status")
+    st.write(f"**Active Agent:** ✅ {active_agent['name']}")
+    st.write(f"**Docs:** {len(docs)} | **Images:** {len(images)}")
+    st.write(f"**API Key:** {'Configured' if api_key else 'Missing'}")
+    st.write(f"**Contact:** {contact_info}")
+
+    if active_agent["id"] == "principal":
+        pin_input = st.text_input("Principal / Staff PIN", type="password")
+        if pin_input == staff_pin:
+            st.session_state.staff_unlocked = True
+            st.success("Staff access unlocked.")
+        elif pin_input:
+            st.error("Galat PIN.")
+
+    if docs:
+        with st.expander("Loaded Docs"):
+            for d in docs:
+                status = f"ERR: {d['error']}" if d["error"] else f"{len(d['text'])} chars"
+                st.write(f"- `{d['name']}` ({status})")
+
+if active_agent["id"] == "principal" and not st.session_state.staff_unlocked:
+    st.info("Main Agent ne sawaal Principal & Staff se route kiya hai — sidebar mein PIN (2026) enter karein.")
+
+prompt = st.chat_input("Main Agent se sawaal poochein (kisi bhi agent ka topic)...")
+if prompt:
+    routed_id = route_question(prompt)
+    st.session_state.active_agent_id = routed_id
+    routed_agent = next(a for a in SPECIALIST_AGENTS if a["id"] == routed_id)
+
+    with st.spinner("Main Agent searching documents..."):
+        reply = ask_main_agent(prompt, routed_agent["name"], context_text, api_key, model_name)
+
+    st.session_state.qa_history.append(
+        {
+            "question": prompt,
+            "answer": reply,
+            "routed_to": routed_agent["name"],
+        }
+    )
+    st.rerun()
+
+for item in reversed(st.session_state.qa_history):
+    with st.chat_message("user"):
+        st.markdown(item["question"])
+    with st.chat_message("assistant"):
+        st.caption(f"Main Agent → ✅ {item['routed_to']}")
+        st.markdown(item["answer"])
