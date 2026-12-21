@@ -1,12 +1,12 @@
 [project]
-name = "blank-app-template"
+name = "sultan-ul-uloom-multi-agent"
 version = "0.1.0"
-description = "A simple Streamlit app template."
+description = "Sultan Ul Uloom Public School Multi-Agent AI"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "streamlit>=1.61.1",
-    "pypdf",
+    "pypdf>=4.0.0",
     "google-genai",
 ]
 
