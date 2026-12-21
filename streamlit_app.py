@@ -274,8 +274,8 @@ if "qa_history" not in st.session_state:
     st.session_state.qa_history = []
 if "staff_unlocked" not in st.session_state:
     st.session_state.staff_unlocked = False
-if "scroll_to_latest" not in st.session_state:
-    st.session_state.scroll_to_latest = False
+if "scroll_to_bottom" not in st.session_state:
+    st.session_state.scroll_to_bottom = False
 
 api_key = get_secret("GEMINI_API_KEY")
 model_name = get_secret("GEMINI_MODEL", "gemini-2.5-flash")
@@ -332,6 +332,9 @@ st.markdown(
     .idle-badge {
         display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
         font-size: 11px; background: #f1f5f9; color: #475569;
+    }
+    .chat-scroll-area {
+        padding-bottom: 84px;
     }
     </style>
     """,
@@ -422,7 +425,7 @@ with st.sidebar:
     if st.button("🧹 Clear Chat", use_container_width=True):
         st.session_state.qa_history = []
         st.session_state.active_agent_id = None
-        st.session_state.scroll_to_latest = False
+        st.session_state.scroll_to_bottom = False
         st.rerun()
 
     if active_id == "principal":
@@ -444,11 +447,20 @@ with top_bar_right:
     if st.session_state.qa_history and st.button("🧹 Clear Chat", key="clear_chat_top", use_container_width=True):
         st.session_state.qa_history = []
         st.session_state.active_agent_id = None
-        st.session_state.scroll_to_latest = False
+        st.session_state.scroll_to_bottom = False
         st.rerun()
 
 if active_id == "principal" and not st.session_state.staff_unlocked:
     st.info("Main Agent ne sawaal Principal & Staff se route kiya hai - sidebar mein PIN (2026) enter karein.")
+
+st.markdown('<div class="chat-scroll-area">', unsafe_allow_html=True)
+for item in st.session_state.qa_history:
+    with st.chat_message("user"):
+        st.markdown(item["question"])
+    with st.chat_message("assistant"):
+        st.caption(f"Main Agent -> ✅ {item['routed_to']}")
+        st.markdown(item["answer"])
+st.markdown('<div id="chat-bottom"></div></div>', unsafe_allow_html=True)
 
 prompt = st.chat_input("Main Agent se sawaal poochein (kisi bhi agent ka topic)...")
 if prompt:
@@ -466,28 +478,19 @@ if prompt:
             "routed_to": routed_agent["name"],
         }
     )
-    st.session_state.scroll_to_latest = True
+    st.session_state.scroll_to_bottom = True
     st.rerun()
 
-st.markdown('<div id="latest-answer"></div>', unsafe_allow_html=True)
-
-for item in reversed(st.session_state.qa_history):
-    with st.chat_message("user"):
-        st.markdown(item["question"])
-    with st.chat_message("assistant"):
-        st.caption(f"Main Agent -> ✅ {item['routed_to']}")
-        st.markdown(item["answer"])
-
-if st.session_state.scroll_to_latest:
+if st.session_state.scroll_to_bottom:
     st.components.v1.html(
         """
         <script>
-        const target = window.parent.document.getElementById("latest-answer");
-        if (target) {
-            target.scrollIntoView({ behavior: "smooth", block: "start" });
+        const bottom = window.parent.document.getElementById("chat-bottom");
+        if (bottom) {
+            bottom.scrollIntoView({ behavior: "smooth", block: "end" });
         }
         </script>
         """,
         height=0,
     )
-    st.session_state.scroll_to_latest = False
+    st.session_state.scroll_to_bottom = False
