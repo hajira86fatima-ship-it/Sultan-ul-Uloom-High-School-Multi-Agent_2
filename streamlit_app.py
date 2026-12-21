@@ -64,7 +64,7 @@ SPECIALIST_AGENTS = [
         "name": "Academics",
         "emoji": "🎓",
         "x": 833,
-        "keywords": ["syllabus", "exam", "subject", "homework", "timetable", "marks", "teacher", "curriculum"],
+        "keywords": ["syllabus", "exam", "subject", "homework", "timetable", "marks", "teacher", "curriculum", "uniform"],
     },
     {
         "id": "fees",
@@ -234,7 +234,8 @@ def ask_main_agent(
     instruction = (
         f"You are the Main Agent for Sultan Ul Uloom High School. "
         f"All questions come to you first; search the provided documents and answer via the {routed_agent} Agent. "
-        "Always check the Fee Structure 2026-2027 source for fee queries and cite exact source filenames/pages."
+        "Only cite filenames that actually appear in Documents. "
+        "If specific uniform color/fabric/design details are missing from Documents, state clearly that only whatever notice exists is available and do not invent extra uniform rules."
     )
     full_prompt = f"{instruction}\n\nDocuments:\n{context}\n\nQuestion:\n{prompt}"
 
@@ -252,9 +253,9 @@ def ask_main_agent(
 
 
 if "active_agent_id" not in st.session_state:
-    st.session_state.active_agent_id = "fees"
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+    st.session_state.active_agent_id = "academics"
+if "qa_history" not in st.session_state:
+    st.session_state.qa_history = []
 if "staff_unlocked" not in st.session_state:
     st.session_state.staff_unlocked = False
 
@@ -379,27 +380,28 @@ with st.sidebar:
 if active_agent["id"] == "principal" and not st.session_state.staff_unlocked:
     st.info("Main Agent ne sawaal Principal & Staff se route kiya hai — sidebar mein PIN (2026) enter karein.")
 
-for msg in st.session_state.messages:
-    with st.chat_message(msg["role"]):
-        if msg.get("routed_to"):
-            st.caption(f"Main Agent → ✅ {msg['routed_to']}")
-        st.markdown(msg["content"])
-
 prompt = st.chat_input("Main Agent se sawaal poochein (kisi bhi agent ka topic)...")
 if prompt:
     routed_id = route_question(prompt)
     st.session_state.active_agent_id = routed_id
     routed_agent = next(a for a in SPECIALIST_AGENTS if a["id"] == routed_id)
 
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
-        st.markdown(prompt)
+    with st.spinner("Main Agent searching documents..."):
+        reply = ask_main_agent(prompt, routed_agent["name"], context_text, api_key, model_name)
 
-    with st.chat_message("assistant"):
-        st.caption(f"Main Agent → ✅ {routed_agent['name']}")
-        with st.spinner("Main Agent searching documents..."):
-            reply = ask_main_agent(prompt, routed_agent["name"], context_text, api_key, model_name)
-            st.markdown(reply)
-
-    st.session_state.messages.append({"role": "assistant", "content": reply, "routed_to": routed_agent["name"]})
+    st.session_state.qa_history.append(
+        {
+            "question": prompt,
+            "answer": reply,
+            "routed_to": routed_agent["name"],
+        }
+    )
     st.rerun()
+
+# Latest Q&A first, older ones below
+for item in reversed(st.session_state.qa_history):
+    with st.chat_message("user"):
+        st.markdown(item["question"])
+    with st.chat_message("assistant"):
+        st.caption(f"Main Agent → ✅ {item['routed_to']}")
+        st.markdown(item["answer"])
