@@ -25,48 +25,67 @@ SCHOOL_DIR_CANDIDATES = [
     Path("sultan_ul_uloom_high_school_multi_agent"),
 ]
 
+BUILTIN_FEE_STRUCTURE_MD = """# Sultan Ul Uloom Public School - Syed (Ali Chabutra, Hyd.)
+## Fee Structure 2026-2027
+- Nursery: 700
+- L.K.G: 1,000
+- U.K.G: 1,100
+- Class I: 1,200
+- Class II: 1,300
+- Class III & IV: 1,400
+- Class V: 1,400
+- Class VI: 1,500
+- Class VII: 1,500
+- Class VIII: 1,700
+- Class IX: 1,700
+- Class X: 1,700
+- Orphan: 400
+- Application Form: 200
+- Registration Fee: 300
+"""
+
 SPECIALIST_AGENTS = [
     {
         "id": "admissions",
         "name": "Admissions",
         "emoji": "📝",
-        "color": "#1b7f4b",
-        "keywords": ["admission", "enroll", "age", "document", "form", "seat", "apply", "tc"],
+        "x": 166,
+        "keywords": ["admission", "enroll", "age", "document", "form", "seat", "apply", "tc", "eligibility"],
     },
     {
         "id": "library",
         "name": "Library",
         "emoji": "📚",
-        "color": "#2563eb",
+        "x": 500,
         "keywords": ["book", "library", "borrow", "return", "isbn", "catalog", "reading"],
     },
     {
         "id": "academics",
         "name": "Academics",
         "emoji": "🎓",
-        "color": "#7c3aed",
-        "keywords": ["syllabus", "exam", "subject", "class", "homework", "timetable", "marks", "teacher"],
+        "x": 833,
+        "keywords": ["syllabus", "exam", "subject", "homework", "timetable", "marks", "teacher", "curriculum"],
     },
     {
         "id": "fees",
         "name": "Fees",
         "emoji": "💳",
-        "color": "#d97706",
-        "keywords": ["fee", "fees", "tuition", "payment", "challan", "scholarship", "discount", "due"],
+        "x": 166,
+        "keywords": ["fee", "fees", "tuition", "payment", "challan", "scholarship", "discount", "due", "installment", "slip"],
     },
     {
         "id": "transport",
         "name": "Transport",
         "emoji": "🚌",
-        "color": "#0891b2",
+        "x": 500,
         "keywords": ["bus", "route", "transport", "pickup", "drop", "stop", "van"],
     },
     {
         "id": "principal",
         "name": "Principal & Staff",
         "emoji": "🏛️",
-        "color": "#be123c",
-        "keywords": ["principal", "staff", "policy", "circular", "leave", "discipline", "pin", "admin"],
+        "x": 833,
+        "keywords": ["principal", "staff", "policy", "circular", "leave", "discipline", "pin", "admin", "accounts"],
     },
 ]
 
@@ -90,11 +109,18 @@ def find_school_dir() -> Path | None:
 @st.cache_data(show_spinner=False)
 def load_school_assets() -> tuple[list[dict], list[Path]]:
     folder = find_school_dir()
-    if folder is None:
-        return [], []
+    docs = [
+        {
+            "name": "builtin/fee_structure_2026_2027.md",
+            "text": BUILTIN_FEE_STRUCTURE_MD,
+            "error": "",
+        }
+    ]
+    images: list[Path] = []
 
-    docs = []
-    images = []
+    if folder is None:
+        return docs, images
+
     for file_path in sorted(folder.rglob("*")):
         if not file_path.is_file():
             continue
@@ -136,13 +162,25 @@ def image_to_data_uri(path: Path) -> str:
 def match_agent_image(agent_id: str, images: list[Path], fallback_idx: int) -> str | None:
     if not images:
         return None
-    for img in images:
-        if agent_id in img.stem.lower():
-            return image_to_data_uri(img)
+    aliases = {
+        "main": ["main", "hub", "manager", "coordinator", "ai"],
+        "admissions": ["admission", "enroll"],
+        "library": ["library", "book"],
+        "academics": ["academic", "syllabus", "teacher"],
+        "fees": ["fee", "fees", "account", "finance"],
+        "transport": ["transport", "bus"],
+        "principal": ["principal", "staff", "admin"],
+    }
+    for term in aliases.get(agent_id, [agent_id]):
+        for img in images:
+            if term in img.stem.lower():
+                return image_to_data_uri(img)
+    if agent_id == "main":
+        return image_to_data_uri(images[0])
     return image_to_data_uri(images[fallback_idx % len(images)])
 
 
-def build_context(docs: list[dict], max_chars: int = 24000) -> str:
+def build_context(docs: list[dict], max_chars: int = 32000) -> str:
     chunks = []
     total = 0
     for d in docs:
@@ -160,6 +198,17 @@ def build_context(docs: list[dict], max_chars: int = 24000) -> str:
 
 def route_question(prompt: str) -> str:
     q = prompt.lower()
+    if re.search(r"\b(fee|fees|tuition|challan|installment|scholarship|payment|due|slip)\w*\b", q):
+        return "fees"
+    if re.search(r"\b(bus|route|transport|pickup|drop|van|stop)\w*\b", q):
+        return "transport"
+    if re.search(r"\b(library|book|borrow|return|isbn|catalog)\w*\b", q):
+        return "library"
+    if re.search(r"\b(admission|enroll|age|document|form|seat|apply|tc)\w*\b", q):
+        return "admissions"
+    if re.search(r"\b(principal|staff|policy|circular|leave|discipline|pin|admin|accounts)\w*\b", q):
+        return "principal"
+
     scores = {a["id"]: 0 for a in SPECIALIST_AGENTS}
     for agent in SPECIALIST_AGENTS:
         for kw in agent["keywords"]:
@@ -184,8 +233,8 @@ def ask_main_agent(
     client = genai.Client(api_key=api_key)
     instruction = (
         f"You are the Main Agent for Sultan Ul Uloom High School. "
-        f"All user questions come to you first; search the provided documents and answer via the {routed_agent} Agent. "
-        "Cite source filenames and page numbers when present, and say clearly if something is missing."
+        f"All questions come to you first; search the provided documents and answer via the {routed_agent} Agent. "
+        "Always check the Fee Structure 2026-2027 source for fee queries and cite exact source filenames/pages."
     )
     full_prompt = f"{instruction}\n\nDocuments:\n{context}\n\nQuestion:\n{prompt}"
 
@@ -202,9 +251,8 @@ def ask_main_agent(
     return "Model se response nahi aaya. API key ya model access check karein."
 
 
-# --- State ---
 if "active_agent_id" not in st.session_state:
-    st.session_state.active_agent_id = "admissions"
+    st.session_state.active_agent_id = "fees"
 if "messages" not in st.session_state:
     st.session_state.messages = []
 if "staff_unlocked" not in st.session_state:
@@ -217,98 +265,82 @@ contact_info = get_secret("SCHOOL_CONTACT", "Hyderabad, Telangana")
 docs, images = load_school_assets()
 context_text = build_context(docs)
 
-# --- Styles ---
 st.markdown(
     """
     <style>
-    .main-hub-box {
+    .school-banner { text-align: center; padding: 6px 10px 2px 10px; }
+    .school-title { font-size: 38px; font-weight: 800; color: #0f3d2e; margin: 0; line-height: 1.15; }
+    .main-hub-compact {
+        display: flex; align-items: center; justify-content: center; gap: 14px;
         background: linear-gradient(135deg, #0f3d2e 0%, #1b5e47 100%);
-        color: #ffffff;
-        border-radius: 18px;
-        padding: 18px 22px;
-        text-align: center;
-        margin: 0 auto 6px auto;
-        max-width: 520px;
-        box-shadow: 0 8px 24px rgba(15, 61, 46, 0.18);
+        color: #ffffff; border-radius: 16px; padding: 10px 18px;
+        margin: 8px auto 2px auto; max-width: 460px;
+    }
+    .main-avatar {
+        width: 54px; height: 54px; border-radius: 50%; object-fit: cover;
+        border: 2px solid #a7f3d0; background: #ffffff;
+        display: flex; align-items: center; justify-content: center; font-size: 24px; color: #0f3d2e;
     }
     .agent-node {
-        border: 1.5px solid #dbe4de;
-        border-radius: 16px;
-        padding: 12px;
-        background: #ffffff;
-        text-align: center;
-        min-height: 175px;
+        border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px;
+        background: #ffffff; text-align: center; min-height: 165px; opacity: 0.45;
     }
     .agent-node.active {
-        border: 2.5px solid #1b7f4b;
-        background: #edf9f1;
-        box-shadow: 0 6px 18px rgba(27, 127, 75, 0.16);
+        border: 2.5px solid #1b7f4b; background: #edf9f1; opacity: 1;
+        box-shadow: 0 6px 18px rgba(27, 127, 75, 0.18);
     }
     .agent-avatar {
-        width: 68px;
-        height: 68px;
-        border-radius: 50%;
-        object-fit: cover;
-        margin: 0 auto 8px auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 30px;
-        background: #f1f5f9;
-        border: 2px solid #cbd5e1;
+        width: 66px; height: 66px; border-radius: 50%; object-fit: cover;
+        margin: 0 auto 8px auto; display: flex; align-items: center; justify-content: center;
+        font-size: 28px; background: #f1f5f9; border: 2px solid #cbd5e1;
     }
     .tick-badge {
-        display: inline-block;
-        margin-top: 6px;
-        padding: 2px 10px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 600;
-        background: #1b7f4b;
-        color: #ffffff;
+        display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px;
+        font-size: 12px; font-weight: 700; background: #1b7f4b; color: #ffffff;
     }
     .idle-badge {
-        display: inline-block;
-        margin-top: 6px;
-        padding: 2px 10px;
-        border-radius: 999px;
-        font-size: 12px;
-        background: #eef2f6;
-        color: #475569;
+        display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px;
+        font-size: 12px; background: #f1f5f9; color: #64748b;
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-# --- Top Hub ---
 active_agent = next(a for a in SPECIALIST_AGENTS if a["id"] == st.session_state.active_agent_id)
+main_img = match_agent_image("main", images, 0)
+main_avatar_html = (
+    f'<img class="main-avatar" src="{main_img}" alt="Main Agent"/>'
+    if main_img
+    else '<div class="main-avatar">🧠</div>'
+)
 
+st.markdown('<div class="school-banner"><h1 class="school-title">🏫 Sultan Ul Uloom High School</h1></div>', unsafe_allow_html=True)
 st.markdown(
     f"""
-    <div class="main-hub-box">
-        <div style="font-size:13px;opacity:0.9;">SULTAN UL ULOOM HIGH SCHOOL</div>
-        <div style="font-size:24px;font-weight:700;margin:4px 0;">🧠 Main Agent Hub</div>
-        <div style="font-size:13px;">Connected to 6 Agents • Active Tick: <strong>✅ {active_agent['name']}</strong></div>
+    <div class="main-hub-compact">
+        {main_avatar_html}
+        <div style="text-align:left;">
+            <div style="font-size:17px;font-weight:700;">Main Agent</div>
+            <div style="font-size:12px;opacity:0.92;">Attached To → ✅ {active_agent['name']}</div>
+        </div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-st.markdown(
-    """
-    <svg viewBox="0 0 1000 56" style="width:100%;height:48px;display:block;">
-        <line x1="500" y1="0" x2="500" y2="24" stroke="#1b7f4b" stroke-width="3"/>
-        <line x1="166" y1="24" x2="833" y2="24" stroke="#94a3b8" stroke-width="2.5"/>
-        <line x1="166" y1="24" x2="166" y2="56" stroke="#94a3b8" stroke-width="2.5"/>
-        <line x1="500" y1="24" x2="500" y2="56" stroke="#94a3b8" stroke-width="2.5"/>
-        <line x1="833" y1="24" x2="833" y2="56" stroke="#94a3b8" stroke-width="2.5"/>
-    </svg>
-    """,
-    unsafe_allow_html=True,
-)
+ax = active_agent["x"]
+row_num = 1 if st.session_state.active_agent_id in {"admissions", "library", "academics"} else 2
+svg_lines = [
+    '<line x1="500" y1="0" x2="500" y2="24" stroke="#1b7f4b" stroke-width="3.5"/>',
+    f'<line x1="500" y1="24" x2="{ax}" y2="24" stroke="#1b7f4b" stroke-width="3.5"/>',
+    f'<line x1="{ax}" y1="24" x2="{ax}" y2="56" stroke="#1b7f4b" stroke-width="3.5"/>',
+]
+if row_num == 2:
+    svg_lines.append('<text x="500" y="48" text-anchor="middle" font-size="12" fill="#1b7f4b" font-weight="700">Row 2 Active Link</text>')
 
-# --- Connected Specialist Agents with Images & Tick ---
+st.markdown(f'<svg viewBox="0 0 1000 56" style="width:100%;height:48px;display:block;">{"".join(svg_lines)}</svg>', unsafe_allow_html=True)
+
 cols = st.columns(3)
 for idx, agent in enumerate(SPECIALIST_AGENTS):
     is_active = agent["id"] == st.session_state.active_agent_id
@@ -318,26 +350,11 @@ for idx, agent in enumerate(SPECIALIST_AGENTS):
         if img_uri
         else f'<div class="agent-avatar">{agent["emoji"]}</div>'
     )
-    badge_html = (
-        '<div class="tick-badge">✅ Active</div>'
-        if is_active
-        else '<div class="idle-badge">Connected</div>'
-    )
+    badge_html = '<div class="tick-badge">✅ Active</div>' if is_active else '<div class="idle-badge">Standby</div>'
     cls = "agent-node active" if is_active else "agent-node"
-
     with cols[idx % 3]:
-        st.markdown(
-            f"""
-            <div class="{cls}">
-                {avatar_html}
-                <div style="font-weight:700;font-size:15px;">{agent["name"]}</div>
-                {badge_html}
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        st.markdown(f'<div class="{cls}">{avatar_html}<div style="font-weight:700;font-size:15px;">{agent["name"]}</div>{badge_html}</div>', unsafe_allow_html=True)
 
-# --- Sidebar: Assets & Optional Staff PIN ---
 with st.sidebar:
     st.header("Hub Status")
     st.write(f"**Active Agent:** ✅ {active_agent['name']}")
@@ -359,18 +376,15 @@ with st.sidebar:
                 status = f"ERR: {d['error']}" if d["error"] else f"{len(d['text'])} chars"
                 st.write(f"- `{d['name']}` ({status})")
 
-# --- Principal Gate ---
 if active_agent["id"] == "principal" and not st.session_state.staff_unlocked:
     st.info("Main Agent ne sawaal Principal & Staff se route kiya hai — sidebar mein PIN (2026) enter karein.")
 
-# --- Conversation ---
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         if msg.get("routed_to"):
             st.caption(f"Main Agent → ✅ {msg['routed_to']}")
         st.markdown(msg["content"])
 
-# --- Single Main Agent Input ---
 prompt = st.chat_input("Main Agent se sawaal poochein (kisi bhi agent ka topic)...")
 if prompt:
     routed_id = route_question(prompt)
@@ -387,7 +401,5 @@ if prompt:
             reply = ask_main_agent(prompt, routed_agent["name"], context_text, api_key, model_name)
             st.markdown(reply)
 
-    st.session_state.messages.append(
-        {"role": "assistant", "content": reply, "routed_to": routed_agent["name"]}
-    )
+    st.session_state.messages.append({"role": "assistant", "content": reply, "routed_to": routed_agent["name"]})
     st.rerun()
