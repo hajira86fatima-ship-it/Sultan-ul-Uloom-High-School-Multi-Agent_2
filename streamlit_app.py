@@ -25,7 +25,8 @@ SCHOOL_DIR_CANDIDATES = [
     Path("sultan_ul_uloom_high_school_multi_agent"),
 ]
 
-BUILTIN_FEE_STRUCTURE_MD = """# Sultan Ul Uloom Public School - Syed (Ali Chabutra, Hyd.)
+BUILTIN_SCHOOL_PACK_MD = """# Sultan Ul Uloom Public School - Syed (Ali Chabutra, Hyd.)
+
 ## Fee Structure 2026-2027
 - Nursery: 700
 - L.K.G: 1,000
@@ -42,6 +43,17 @@ BUILTIN_FEE_STRUCTURE_MD = """# Sultan Ul Uloom Public School - Syed (Ali Chabut
 - Orphan: 400
 - Application Form: 200
 - Registration Fee: 300
+
+## Transport Fee (Pending Official Rate Sheet)
+- Route-wise / monthly bus charges: Not listed in uploaded PDFs or 2026-2027 fee poster. Confirm exact route slab with Accounts/Transport Desk.
+
+## Uniform Details (Incomplete in PDFs)
+- Notice recorded: Winter uniform compliance begins on December 21, 2026.
+- Color, fabric, stitching/pattern, and tie/badge details: Not documented in uploaded PDFs.
+
+## Library & Academic Year Books (Incomplete in PDFs)
+- Library catalog / borrowing rules / book list: Not documented in uploaded PDFs.
+- Academic year book set & individual book prices: Not documented in uploaded PDFs.
 """
 
 SPECIALIST_AGENTS = [
@@ -57,7 +69,7 @@ SPECIALIST_AGENTS = [
         "name": "Library",
         "emoji": "📚",
         "x": 500,
-        "keywords": ["book", "library", "borrow", "return", "isbn", "catalog", "reading"],
+        "keywords": ["book", "books", "library", "borrow", "return", "isbn", "catalog", "reading"],
     },
     {
         "id": "academics",
@@ -111,8 +123,8 @@ def load_school_assets() -> tuple[list[dict], list[Path]]:
     folder = find_school_dir()
     docs = [
         {
-            "name": "builtin/fee_structure_2026_2027.md",
-            "text": BUILTIN_FEE_STRUCTURE_MD,
+            "name": "builtin/school_reference_pack_2026_2027.md",
+            "text": BUILTIN_SCHOOL_PACK_MD,
             "error": "",
         }
     ]
@@ -202,7 +214,7 @@ def route_question(prompt: str) -> str:
         return "fees"
     if re.search(r"\b(bus|route|transport|pickup|drop|van|stop)\w*\b", q):
         return "transport"
-    if re.search(r"\b(library|book|borrow|return|isbn|catalog)\w*\b", q):
+    if re.search(r"\b(library|book|books|borrow|return|isbn|catalog)\w*\b", q):
         return "library"
     if re.search(r"\b(admission|enroll|age|document|form|seat|apply|tc)\w*\b", q):
         return "admissions"
@@ -234,10 +246,9 @@ def ask_main_agent(
     instruction = (
         f"You are the Main Agent for Sultan Ul Uloom High School. "
         f"All questions come to you first; search the provided documents and answer via the {routed_agent} Agent. "
-        "Only cite filenames that actually appear in Documents. "
-        "If specific uniform color/fabric/design details are missing from Documents, state clearly that only whatever notice exists is available and do not invent extra uniform rules. "
-        "IMPORTANT ESCALATION RULE: Whenever ANY requested detail, fee, transport charge, or inquiry is NOT found in the provided documents, "
-        "you MUST end your reply with:\n"
+        "Only cite filenames that actually appear in Documents. Never invent prices, uniform colors/fabrics, or book titles. "
+        "IMPORTANT ESCALATION RULE: Whenever ANY requested detail (transport fee, uniform color/fabric, library books, book prices, or inquiry) "
+        "is missing or incomplete in Documents, clearly state what is missing and end with:\n"
         "For further details, please contact us directly:\n"
         "- Phone / WhatsApp: 8919365035 (https://wa.me/918919365035)\n"
         "- Email: hajira86fatima@gmail.com"
@@ -257,8 +268,9 @@ def ask_main_agent(
     return "Model se response nahi aaya. API key ya model access check karein."
 
 
+# Default: no agent active until user asks a question
 if "active_agent_id" not in st.session_state:
-    st.session_state.active_agent_id = "academics"
+    st.session_state.active_agent_id = None
 if "qa_history" not in st.session_state:
     st.session_state.qa_history = []
 if "staff_unlocked" not in st.session_state:
@@ -280,7 +292,7 @@ st.markdown(
         display: flex; align-items: center; justify-content: center; gap: 14px;
         background: linear-gradient(135deg, #0f3d2e 0%, #1b5e47 100%);
         color: #ffffff; border-radius: 16px; padding: 10px 18px;
-        margin: 8px auto 2px auto; max-width: 460px;
+        margin: 8px auto 2px auto; max-width: 480px;
     }
     .main-avatar {
         width: 54px; height: 54px; border-radius: 50%; object-fit: cover;
@@ -288,12 +300,13 @@ st.markdown(
         display: flex; align-items: center; justify-content: center; font-size: 24px; color: #0f3d2e;
     }
     .agent-node {
-        border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px;
-        background: #ffffff; text-align: center; min-height: 165px; opacity: 0.45;
+        border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 12px;
+        background: #ffffff; text-align: center; min-height: 165px; opacity: 1;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     }
     .agent-node.active {
-        border: 2.5px solid #1b7f4b; background: #edf9f1; opacity: 1;
-        box-shadow: 0 6px 18px rgba(27, 127, 75, 0.18);
+        border: 3px solid #1b7f4b; background: #edf9f1; opacity: 1;
+        box-shadow: 0 8px 20px rgba(27, 127, 75, 0.22);
     }
     .agent-avatar {
         width: 66px; height: 66px; border-radius: 50%; object-fit: cover;
@@ -306,19 +319,27 @@ st.markdown(
     }
     .idle-badge {
         display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px;
-        font-size: 12px; background: #f1f5f9; color: #64748b;
+        font-size: 12px; background: #f1f5f9; color: #475569;
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-active_agent = next(a for a in SPECIALIST_AGENTS if a["id"] == st.session_state.active_agent_id)
+active_id = st.session_state.active_agent_id
+active_agent = next((a for a in SPECIALIST_AGENTS if a["id"] == active_id), None)
+
 main_img = match_agent_image("main", images, 0)
 main_avatar_html = (
     f'<img class="main-avatar" src="{main_img}" alt="Main Agent"/>'
     if main_img
     else '<div class="main-avatar">🧠</div>'
+)
+
+main_status_text = (
+    f"Attached To → ✅ {active_agent['name']}"
+    if active_agent
+    else "Ready — Sawaal poochne par agent activate hoga"
 )
 
 st.markdown(
@@ -331,24 +352,34 @@ st.markdown(
         {main_avatar_html}
         <div style="text-align:left;">
             <div style="font-size:17px;font-weight:700;">Main Agent</div>
-            <div style="font-size:12px;opacity:0.92;">Attached To → ✅ {active_agent['name']}</div>
+            <div style="font-size:12px;opacity:0.95;">{main_status_text}</div>
         </div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-ax = active_agent["x"]
-row_num = 1 if st.session_state.active_agent_id in {"admissions", "library", "academics"} else 2
-svg_lines = [
-    '<line x1="500" y1="0" x2="500" y2="24" stroke="#1b7f4b" stroke-width="3.5"/>',
-    f'<line x1="500" y1="24" x2="{ax}" y2="24" stroke="#1b7f4b" stroke-width="3.5"/>',
-    f'<line x1="{ax}" y1="24" x2="{ax}" y2="56" stroke="#1b7f4b" stroke-width="3.5"/>',
-]
-if row_num == 2:
-    svg_lines.append(
-        '<text x="500" y="48" text-anchor="middle" font-size="12" fill="#1b7f4b" font-weight="700">Row 2 Active Link</text>'
-    )
+if active_agent:
+    ax = active_agent["x"]
+    row_num = 1 if active_id in {"admissions", "library", "academics"} else 2
+    svg_lines = [
+        '<line x1="500" y1="0" x2="500" y2="24" stroke="#1b7f4b" stroke-width="3.5"/>',
+        f'<line x1="500" y1="24" x2="{ax}" y2="24" stroke="#1b7f4b" stroke-width="3.5"/>',
+        f'<line x1="{ax}" y1="24" x2="{ax}" y2="56" stroke="#1b7f4b" stroke-width="3.5"/>',
+    ]
+    if row_num == 2:
+        svg_lines.append(
+            '<text x="500" y="48" text-anchor="middle" font-size="12" fill="#1b7f4b" font-weight="700">Row 2 Active Link</text>'
+        )
+else:
+    # Neutral connector lines when idle (no agent triggered yet)
+    svg_lines = [
+        '<line x1="500" y1="0" x2="500" y2="24" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="166" y1="24" x2="833" y2="24" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="166" y1="24" x2="166" y2="56" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="500" y1="24" x2="500" y2="56" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="833" y1="24" x2="833" y2="56" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+    ]
 
 st.markdown(
     f'<svg viewBox="0 0 1000 56" style="width:100%;height:48px;display:block;">{"".join(svg_lines)}</svg>',
@@ -357,14 +388,14 @@ st.markdown(
 
 cols = st.columns(3)
 for idx, agent in enumerate(SPECIALIST_AGENTS):
-    is_active = agent["id"] == st.session_state.active_agent_id
+    is_active = agent["id"] == active_id
     img_uri = match_agent_image(agent["id"], images, idx)
     avatar_html = (
         f'<img class="agent-avatar" src="{img_uri}" alt="{agent["name"]}"/>'
         if img_uri
         else f'<div class="agent-avatar">{agent["emoji"]}</div>'
     )
-    badge_html = '<div class="tick-badge">✅ Active</div>' if is_active else '<div class="idle-badge">Standby</div>'
+    badge_html = '<div class="tick-badge">✅ Active</div>' if is_active else '<div class="idle-badge">Ready</div>'
     cls = "agent-node active" if is_active else "agent-node"
     with cols[idx % 3]:
         st.markdown(
@@ -374,12 +405,17 @@ for idx, agent in enumerate(SPECIALIST_AGENTS):
 
 with st.sidebar:
     st.header("Hub Status")
-    st.write(f"**Active Agent:** ✅ {active_agent['name']}")
+    st.write(f"**Active Agent:** {'✅ ' + active_agent['name'] if active_agent else 'None (Ready)'}")
     st.write(f"**Docs:** {len(docs)} | **Images:** {len(images)}")
     st.write(f"**API Key:** {'Configured' if api_key else 'Missing'}")
     st.write(f"**Contact:** {contact_info}")
 
-    if active_agent["id"] == "principal":
+    if st.button("🧹 Clear Chat", use_container_width=True):
+        st.session_state.qa_history = []
+        st.session_state.active_agent_id = None
+        st.rerun()
+
+    if active_id == "principal":
         pin_input = st.text_input("Principal / Staff PIN", type="password")
         if pin_input == staff_pin:
             st.session_state.staff_unlocked = True
@@ -393,7 +429,14 @@ with st.sidebar:
                 status = f"ERR: {d['error']}" if d["error"] else f"{len(d['text'])} chars"
                 st.write(f"- `{d['name']}` ({status})")
 
-if active_agent["id"] == "principal" and not st.session_state.staff_unlocked:
+top_bar_left, top_bar_right = st.columns([8, 2])
+with top_bar_right:
+    if st.session_state.qa_history and st.button("🧹 Clear Chat", key="clear_chat_top", use_container_width=True):
+        st.session_state.qa_history = []
+        st.session_state.active_agent_id = None
+        st.rerun()
+
+if active_id == "principal" and not st.session_state.staff_unlocked:
     st.info("Main Agent ne sawaal Principal & Staff se route kiya hai — sidebar mein PIN (2026) enter karein.")
 
 prompt = st.chat_input("Main Agent se sawaal poochein (kisi bhi agent ka topic)...")
@@ -409,14 +452,4 @@ if prompt:
         {
             "question": prompt,
             "answer": reply,
-            "routed_to": routed_agent["name"],
-        }
-    )
-    st.rerun()
-
-for item in reversed(st.session_state.qa_history):
-    with st.chat_message("user"):
-        st.markdown(item["question"])
-    with st.chat_message("assistant"):
-        st.caption(f"Main Agent → ✅ {item['routed_to']}")
-        st.markdown(item["answer"])
+            "routed_to": routed
