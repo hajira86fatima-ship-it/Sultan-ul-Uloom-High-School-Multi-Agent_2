@@ -44,61 +44,23 @@ BUILTIN_SCHOOL_PACK_MD = """# Sultan Ul Uloom Public School - Syed (Ali Chabutra
 - Application Form: 200
 - Registration Fee: 300
 
-## Transport Fee (Pending Official Rate Sheet)
-- Route-wise / monthly bus charges: Not listed in uploaded PDFs or 2026-2027 fee poster. Confirm exact route slab with Accounts/Transport Desk.
+## Transport Fee
+- Not listed in uploaded documents.
 
-## Uniform Details (Incomplete in PDFs)
-- Notice recorded: Winter uniform compliance begins on December 21, 2026.
-- Color, fabric, stitching/pattern, and tie/badge details: Not documented in uploaded PDFs.
+## Uniform Details
+- Winter uniform notice date: December 21, 2026. Color/fabric details not listed.
 
-## Library & Academic Year Books (Incomplete in PDFs)
-- Library catalog / borrowing rules / book list: Not documented in uploaded PDFs.
-- Academic year book set & individual book prices: Not documented in uploaded PDFs.
+## Library & Books
+- Book catalog and prices not listed in uploaded documents.
 """
 
 SPECIALIST_AGENTS = [
-    {
-        "id": "admissions",
-        "name": "Admissions",
-        "emoji": "📝",
-        "x": 166,
-        "keywords": ["admission", "enroll", "age", "document", "form", "seat", "apply", "tc", "eligibility"],
-    },
-    {
-        "id": "library",
-        "name": "Library",
-        "emoji": "📚",
-        "x": 500,
-        "keywords": ["book", "books", "library", "borrow", "return", "isbn", "catalog", "reading"],
-    },
-    {
-        "id": "academics",
-        "name": "Academics",
-        "emoji": "🎓",
-        "x": 833,
-        "keywords": ["syllabus", "exam", "subject", "homework", "timetable", "marks", "teacher", "curriculum", "uniform"],
-    },
-    {
-        "id": "fees",
-        "name": "Fees",
-        "emoji": "💳",
-        "x": 166,
-        "keywords": ["fee", "fees", "tuition", "payment", "challan", "scholarship", "discount", "due", "installment", "slip"],
-    },
-    {
-        "id": "transport",
-        "name": "Transport",
-        "emoji": "🚌",
-        "x": 500,
-        "keywords": ["bus", "route", "transport", "pickup", "drop", "stop", "van"],
-    },
-    {
-        "id": "principal",
-        "name": "Principal & Staff",
-        "emoji": "🏛️",
-        "x": 833,
-        "keywords": ["principal", "staff", "policy", "circular", "leave", "discipline", "pin", "admin", "accounts"],
-    },
+    {"id": "admissions", "name": "Admissions", "emoji": "📝", "x": 166, "keywords": ["admission", "enroll", "age", "document", "form", "seat", "apply", "tc", "eligibility"]},
+    {"id": "library", "name": "Library", "emoji": "📚", "x": 500, "keywords": ["book", "books", "library", "borrow", "return", "isbn", "catalog", "reading"]},
+    {"id": "academics", "name": "Academics", "emoji": "🎓", "x": 833, "keywords": ["syllabus", "exam", "subject", "homework", "timetable", "marks", "teacher", "curriculum", "uniform"]},
+    {"id": "fees", "name": "Fees", "emoji": "💳", "x": 166, "keywords": ["fee", "fees", "tuition", "payment", "challan", "scholarship", "discount", "due", "installment", "slip"]},
+    {"id": "transport", "name": "Transport", "emoji": "🚌", "x": 500, "keywords": ["bus", "route", "transport", "pickup", "drop", "stop", "van"]},
+    {"id": "principal", "name": "Principal & Staff", "emoji": "🏛️", "x": 833, "keywords": ["principal", "staff", "policy", "circular", "leave", "discipline", "pin", "admin", "accounts"]},
 ]
 
 
@@ -121,13 +83,7 @@ def find_school_dir() -> Path | None:
 @st.cache_data(show_spinner=False)
 def load_school_assets() -> tuple[list[dict], list[Path]]:
     folder = find_school_dir()
-    docs = [
-        {
-            "name": "builtin/school_reference_pack_2026_2027.md",
-            "text": BUILTIN_SCHOOL_PACK_MD,
-            "error": "",
-        }
-    ]
+    docs = [{"name": "builtin/school_reference_pack_2026_2027.md", "text": BUILTIN_SCHOOL_PACK_MD, "error": ""}]
     images: list[Path] = []
 
     if folder is None:
@@ -147,18 +103,13 @@ def load_school_assets() -> tuple[list[dict], list[Path]]:
                 continue
             try:
                 reader = PdfReader(str(file_path))
-                pages = []
-                for idx, page in enumerate(reader.pages, start=1):
-                    txt = (page.extract_text() or "").strip()
-                    if txt:
-                        pages.append(f"[Page {idx}] {txt}")
+                pages = [f"[Page {i}] {(p.extract_text() or '').strip()}" for i, p in enumerate(reader.pages, 1) if (p.extract_text() or "").strip()]
                 docs.append({"name": rel_name, "text": "\n".join(pages), "error": ""})
             except Exception as exc:
                 docs.append({"name": rel_name, "text": "", "error": str(exc)})
         elif suffix in {".txt", ".md", ".csv", ".json"}:
             try:
-                txt = file_path.read_text(encoding="utf-8", errors="ignore")
-                docs.append({"name": rel_name, "text": txt, "error": ""})
+                docs.append({"name": rel_name, "text": file_path.read_text(encoding="utf-8", errors="ignore"), "error": ""})
             except Exception as exc:
                 docs.append({"name": rel_name, "text": "", "error": str(exc)})
     return docs, images
@@ -187,14 +138,11 @@ def match_agent_image(agent_id: str, images: list[Path], fallback_idx: int) -> s
         for img in images:
             if term in img.stem.lower():
                 return image_to_data_uri(img)
-    if agent_id == "main":
-        return image_to_data_uri(images[0])
-    return image_to_data_uri(images[fallback_idx % len(images)])
+    return image_to_data_uri(images[0 if agent_id == "main" else fallback_idx % len(images)])
 
 
 def build_context(docs: list[dict], max_chars: int = 32000) -> str:
-    chunks = []
-    total = 0
+    chunks, total = [], 0
     for d in docs:
         if not d["text"]:
             continue
@@ -230,26 +178,19 @@ def route_question(prompt: str) -> str:
     return best_id if scores[best_id] > 0 else "academics"
 
 
-def ask_main_agent(
-    prompt: str,
-    routed_agent: str,
-    context: str,
-    api_key: str,
-    model_name: str,
-) -> str:
+def ask_main_agent(prompt: str, routed_agent: str, context: str, api_key: str, model_name: str) -> str:
     if not api_key:
-        return "GEMINI_API_KEY missing hai. Streamlit Cloud -> Settings -> Secrets mein add karein."
+        return "GEMINI_API_KEY missing hai."
     if genai is None:
         return "google-genai install nahi hua."
 
     client = genai.Client(api_key=api_key)
     instruction = (
-        f"You are the Main Agent for Sultan Ul Uloom High School. "
-        f"Answer ONLY what the user asked via the {routed_agent} Agent in 2-4 short lines. "
-        "Do NOT write backticks, filenames, JSON keys, or internal agent codes (no `file.md`, no FINANCE_ADMIN_AGENT). "
-        "Do NOT add extra disclaimers about unrelated missing items (like transport, uniform, or books) unless the user specifically asked about them. "
-        "Only if the user's actual question cannot be answered from Documents, end with:\n"
-        "Contact: 8919365035 (https://wa.me/918919365035) | hajira86fatima@gmail.com"
+        f"You are the Main Agent for Sultan Ul Uloom High School answering via {routed_agent}. "
+        "Give a direct, concise 1-3 line answer using only the documents. "
+        "Never mention filenames, JSON keys, or internal agent names. "
+        "If the exact requested information is not in the documents, say it is unavailable in school records and end with:\n"
+        "WhatsApp: 8919365035 (https://wa.me/918919365035) | Email: hajira86fatima@gmail.com"
     )
     full_prompt = f"{instruction}\n\nDocuments:\n{context}\n\nQuestion:\n{prompt}"
 
@@ -260,10 +201,10 @@ def ask_main_agent(
             resp = client.models.generate_content(model=candidate, contents=full_prompt)
             text = getattr(resp, "text", None)
             if text:
-                return text
+                return text.strip()
         except Exception:
             continue
-    return "Model se response nahi aaya. API key ya model access check karein."
+    return "Response nahi aaya. API key check karein."
 
 
 if "active_agent_id" not in st.session_state:
@@ -286,42 +227,34 @@ st.markdown(
     """
     <style>
     .sticky-hub-wrap {
-        position: sticky;
-        top: 2.75rem;
-        z-index: 90;
-        background: #f8fafc;
-        border: 1px solid #cbd5e1;
-        border-radius: 18px;
-        padding: 10px 14px 12px 14px;
-        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.10);
+        position: sticky; top: 2.75rem; z-index: 90;
+        background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 18px;
+        padding: 10px 14px 12px 14px; box-shadow: 0 8px 22px rgba(15, 23, 42, 0.10);
         margin-bottom: 14px;
     }
-    .school-banner { text-align: center; padding: 2px 8px; }
-    .school-title { font-size: 28px; font-weight: 800; color: #0f3d2e; margin: 0; line-height: 1.15; }
+    .school-title { font-size: 26px; font-weight: 800; color: #0f3d2e; margin: 0; text-align: center; }
     .main-hub-compact {
         display: flex; align-items: center; justify-content: center; gap: 12px;
         background: linear-gradient(135deg, #0f3d2e 0%, #1b5e47 100%);
-        color: #ffffff; border-radius: 14px; padding: 8px 16px;
-        margin: 6px auto 2px auto; max-width: 480px;
+        color: #ffffff; border-radius: 14px; padding: 8px 16px; margin: 6px auto 2px auto; max-width: 480px;
     }
     .main-avatar {
-        width: 46px; height: 46px; border-radius: 50%; object-fit: cover;
-        border: 2px solid #a7f3d0; background: #ffffff;
-        display: flex; align-items: center; justify-content: center; font-size: 22px; color: #0f3d2e;
+        width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
+        border: 2px solid #a7f3d0; background: #ffffff; display: flex; align-items: center; justify-content: center;
+        font-size: 20px; color: #0f3d2e;
     }
     .agent-node {
         border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 8px;
-        background: #ffffff; text-align: center; min-height: 122px; opacity: 1;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+        background: #ffffff; text-align: center; min-height: 118px;
     }
     .agent-node.active {
-        border: 2.5px solid #1b7f4b; background: #edf9f1; opacity: 1;
+        border: 2.5px solid #1b7f4b; background: #edf9f1;
         box-shadow: 0 6px 16px rgba(27, 127, 75, 0.22);
     }
     .agent-avatar {
-        width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
+        width: 46px; height: 46px; border-radius: 50%; object-fit: cover;
         margin: 0 auto 6px auto; display: flex; align-items: center; justify-content: center;
-        font-size: 22px; background: #f1f5f9; border: 2px solid #cbd5e1;
+        font-size: 20px; background: #f1f5f9; border: 2px solid #cbd5e1;
     }
     .tick-badge {
         display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
@@ -331,9 +264,7 @@ st.markdown(
         display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
         font-size: 11px; background: #f1f5f9; color: #475569;
     }
-    .chat-scroll-area {
-        padding-bottom: 84px;
-    }
+    .chat-scroll-area { padding-bottom: 84px; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -343,30 +274,16 @@ active_id = st.session_state.active_agent_id
 active_agent = next((a for a in SPECIALIST_AGENTS if a["id"] == active_id), None)
 
 main_img = match_agent_image("main", images, 0)
-main_avatar_html = (
-    f'<img class="main-avatar" src="{main_img}" alt="Main Agent"/>'
-    if main_img
-    else '<div class="main-avatar">🧠</div>'
-)
-
-main_status_text = (
-    f"Attached To -> ✅ {active_agent['name']}"
-    if active_agent
-    else "Ready - Sawaal poochne par agent activate hoga"
-)
+main_avatar_html = f'<img class="main-avatar" src="{main_img}" alt="Main Agent"/>' if main_img else '<div class="main-avatar">🧠</div>'
+main_status_text = f"Attached To -> ✅ {active_agent['name']}" if active_agent else "Ready - Sawaal poochne par agent activate hoga"
 
 if active_agent:
     ax = active_agent["x"]
-    row_num = 1 if active_id in {"admissions", "library", "academics"} else 2
     svg_lines = [
         '<line x1="500" y1="0" x2="500" y2="24" stroke="#1b7f4b" stroke-width="3.5"/>',
         f'<line x1="500" y1="24" x2="{ax}" y2="24" stroke="#1b7f4b" stroke-width="3.5"/>',
         f'<line x1="{ax}" y1="24" x2="{ax}" y2="56" stroke="#1b7f4b" stroke-width="3.5"/>',
     ]
-    if row_num == 2:
-        svg_lines.append(
-            '<text x="500" y="48" text-anchor="middle" font-size="12" fill="#1b7f4b" font-weight="700">Row 2 Active Link</text>'
-        )
 else:
     svg_lines = [
         '<line x1="500" y1="0" x2="500" y2="24" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
@@ -380,24 +297,15 @@ cards_html = []
 for idx, agent in enumerate(SPECIALIST_AGENTS):
     is_active = agent["id"] == active_id
     img_uri = match_agent_image(agent["id"], images, idx)
-    avatar_html = (
-        f'<img class="agent-avatar" src="{img_uri}" alt="{agent["name"]}"/>'
-        if img_uri
-        else f'<div class="agent-avatar">{agent["emoji"]}</div>'
-    )
+    avatar_html = f'<img class="agent-avatar" src="{img_uri}" alt="{agent["name"]}"/>' if img_uri else f'<div class="agent-avatar">{agent["emoji"]}</div>'
     badge_html = '<div class="tick-badge">✅ Active</div>' if is_active else '<div class="idle-badge">Ready</div>'
     cls = "agent-node active" if is_active else "agent-node"
-    cards_html.append(
-        f'<div class="{cls}">{avatar_html}<div style="font-weight:700;font-size:13px;">{agent["name"]}</div>{badge_html}</div>'
-    )
-
-row1_html = f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;">{"".join(cards_html[:3])}</div>'
-row2_html = f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">{"".join(cards_html[3:])}</div>'
+    cards_html.append(f'<div class="{cls}">{avatar_html}<div style="font-weight:700;font-size:13px;">{agent["name"]}</div>{badge_html}</div>')
 
 st.markdown(
     f"""
     <div class="sticky-hub-wrap">
-        <div class="school-banner"><h1 class="school-title">🏫 Sultan Ul Uloom High School</h1></div>
+        <h1 class="school-title">🏫 Sultan Ul Uloom High School</h1>
         <div class="main-hub-compact">
             {main_avatar_html}
             <div style="text-align:left;">
@@ -405,9 +313,9 @@ st.markdown(
                 <div style="font-size:12px;opacity:0.95;">{main_status_text}</div>
             </div>
         </div>
-        <svg viewBox="0 0 1000 56" style="width:100%;height:38px;display:block;">{"".join(svg_lines)}</svg>
-        {row1_html}
-        {row2_html}
+        <svg viewBox="0 0 1000 56" style="width:100%;height:36px;display:block;">{"".join(svg_lines)}</svg>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;">{"".join(cards_html[:3])}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">{"".join(cards_html[3:])}</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -440,14 +348,6 @@ with st.sidebar:
                 status = f"ERR: {d['error']}" if d["error"] else f"{len(d['text'])} chars"
                 st.write(f"- `{d['name']}` ({status})")
 
-_, top_bar_right = st.columns([8, 2])
-with top_bar_right:
-    if st.session_state.qa_history and st.button("🧹 Clear Chat", key="clear_chat_top", use_container_width=True):
-        st.session_state.qa_history = []
-        st.session_state.active_agent_id = None
-        st.session_state.scroll_to_bottom = False
-        st.rerun()
-
 if active_id == "principal" and not st.session_state.staff_unlocked:
     st.info("Main Agent ne sawaal Principal & Staff se route kiya hai - sidebar mein PIN (2026) enter karein.")
 
@@ -469,13 +369,7 @@ if prompt:
     with st.spinner("Main Agent searching documents..."):
         reply = ask_main_agent(prompt, routed_agent["name"], context_text, api_key, model_name)
 
-    st.session_state.qa_history.append(
-        {
-            "question": prompt,
-            "answer": reply,
-            "routed_to": routed_agent["name"],
-        }
-    )
+    st.session_state.qa_history.append({"question": prompt, "answer": reply, "routed_to": routed_agent["name"]})
     st.session_state.scroll_to_bottom = True
     st.rerun()
 
@@ -484,9 +378,7 @@ if st.session_state.scroll_to_bottom:
         """
         <script>
         const bottom = window.parent.document.getElementById("chat-bottom");
-        if (bottom) {
-            bottom.scrollIntoView({ behavior: "smooth", block: "end" });
-        }
+        if (bottom) bottom.scrollIntoView({ behavior: "smooth", block: "end" });
         </script>
         """,
         height=0,
