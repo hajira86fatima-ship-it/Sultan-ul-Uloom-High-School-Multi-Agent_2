@@ -287,7 +287,7 @@ st.markdown(
     <style>
     [data-testid="stHeader"] {
         background: transparent;
-        height: 3rem;
+        height: 2.6rem;
     }
     .fixed-hub-wrap {
         position: fixed;
@@ -297,36 +297,33 @@ st.markdown(
         z-index: 9999;
         background: #f8fafc;
         border-bottom: 2px solid #cbd5e1;
-        padding: 6px 18px 8px 68px;
+        padding: 6px 18px 10px 64px;
         box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
     }
-    .hub-top-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
     .school-title {
-        font-size: 20px;
+        font-size: 22px;
         font-weight: 800;
         color: #0f3d2e;
-        margin: 0;
+        margin: 0 0 6px 0;
         line-height: 1.15;
+        text-align: center;
     }
-    .main-hub-pill {
+    .main-hub-card {
         display: flex;
         align-items: center;
-        gap: 10px;
+        justify-content: center;
+        gap: 14px;
         background: linear-gradient(135deg, #0f3d2e 0%, #1b5e47 100%);
         color: #ffffff;
-        border-radius: 999px;
-        padding: 4px 14px;
-        font-size: 12px;
+        border-radius: 14px;
+        padding: 8px 22px;
+        margin: 0 auto 2px auto;
+        max-width: 560px;
+        box-shadow: 0 4px 12px rgba(15, 61, 46, 0.22);
     }
     .main-avatar {
-        width: 30px;
-        height: 30px;
+        width: 46px;
+        height: 46px;
         border-radius: 50%;
         object-fit: cover;
         border: 2px solid #a7f3d0;
@@ -334,15 +331,25 @@ st.markdown(
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 15px;
+        font-size: 22px;
         color: #0f3d2e;
         flex-shrink: 0;
+    }
+    .main-hub-title {
+        font-size: 16px;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+    .main-hub-sub {
+        font-size: 12px;
+        opacity: 0.95;
+        line-height: 1.2;
     }
     .agents-horizontal-row {
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 8px;
-        margin-top: 4px;
+        margin-top: 2px;
     }
     .agent-node {
         border: 1.5px solid #cbd5e1;
@@ -358,15 +365,15 @@ st.markdown(
         box-shadow: 0 4px 12px rgba(27, 127, 75, 0.22);
     }
     .agent-avatar {
-        width: 34px;
-        height: 34px;
+        width: 36px;
+        height: 36px;
         border-radius: 50%;
         object-fit: cover;
         margin: 0 auto 3px auto;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 16px;
+        font-size: 17px;
         background: #f1f5f9;
         border: 1.5px solid #cbd5e1;
     }
@@ -399,7 +406,7 @@ st.markdown(
         color: #475569;
     }
     .main .block-container {
-        padding-top: 158px !important;
+        padding-top: 215px !important;
         padding-bottom: 104px !important;
     }
     [data-testid="stChatInput"] {
@@ -413,9 +420,10 @@ st.markdown(
         border-top: 1px solid #e2e8f0;
     }
     @media (max-width: 900px) {
-        .fixed-hub-wrap { padding: 6px 10px 8px 56px; }
-        .main .block-container { padding-top: 188px !important; }
-        .school-title { font-size: 16px; }
+        .fixed-hub-wrap { padding: 6px 10px 8px 54px; }
+        .main .block-container { padding-top: 235px !important; }
+        .school-title { font-size: 18px; }
+        .main-avatar { width: 38px; height: 38px; }
     }
     </style>
     """,
@@ -433,21 +441,28 @@ main_avatar_html = (
 )
 
 main_status_text = (
-    f"Main Agent -> ✅ {active_agent['name']}"
+    f"Attached To -> ✅ {active_agent['name']}"
     if active_agent
-    else "Main Agent — Ready"
+    else "Ready — Sawaal poochne par agent activate hoga"
 )
 
 if active_agent:
     ax = active_agent["x"]
     svg_lines = [
-        '<line x1="500" y1="0" x2="500" y2="10" stroke="#1b7f4b" stroke-width="3"/>',
-        f'<line x1="500" y1="10" x2="{ax}" y2="10" stroke="#1b7f4b" stroke-width="3"/>',
-        f'<line x1="{ax}" y1="10" x2="{ax}" y2="24" stroke="#1b7f4b" stroke-width="3"/>',
+        '<line x1="500" y1="0" x2="500" y2="12" stroke="#1b7f4b" stroke-width="3.5"/>',
+        f'<line x1="500" y1="12" x2="{ax}" y2="12" stroke="#1b7f4b" stroke-width="3.5"/>',
+        f'<line x1="{ax}" y1="12" x2="{ax}" y2="28" stroke="#1b7f4b" stroke-width="3.5"/>',
     ]
 else:
     svg_lines = [
-        '<line x1="83" y1="12" x2="917" y2="12" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="500" y1="0" x2="500" y2="14" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="83" y1="14" x2="917" y2="14" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="83" y1="14" x2="83" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="250" y1="14" x2="250" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="417" y1="14" x2="417" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="583" y1="14" x2="583" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="750" y1="14" x2="750" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
+        '<line x1="917" y1="14" x2="917" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
     ]
 
 cards_html = []
@@ -468,14 +483,15 @@ for idx, agent in enumerate(SPECIALIST_AGENTS):
 st.markdown(
     f"""
     <div class="fixed-hub-wrap">
-        <div class="hub-top-row">
-            <h1 class="school-title">🏫 Sultan Ul Uloom High School</h1>
-            <div class="main-hub-pill">
-                {main_avatar_html}
-                <strong>{main_status_text}</strong>
+        <h1 class="school-title">🏫 Sultan Ul Uloom High School</h1>
+        <div class="main-hub-card">
+            {main_avatar_html}
+            <div>
+                <div class="main-hub-title">Main Agent</div>
+                <div class="main-hub-sub">{main_status_text}</div>
             </div>
         </div>
-        <svg viewBox="0 0 1000 24" style="width:100%;height:16px;display:block;">{"".join(svg_lines)}</svg>
+        <svg viewBox="0 0 1000 28" style="width:100%;height:20px;display:block;">{"".join(svg_lines)}</svg>
         <div class="agents-horizontal-row">
             {"".join(cards_html)}
         </div>
