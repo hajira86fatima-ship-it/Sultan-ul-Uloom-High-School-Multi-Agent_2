@@ -407,23 +407,26 @@ st.markdown(
     }
     .main .block-container {
         padding-top: 215px !important;
-        padding-bottom: 104px !important;
+        padding-bottom: 145px !important;
     }
     [data-testid="stChatInput"] {
         position: fixed !important;
-        left: 0;
-        right: 0;
-        bottom: 0;
+        left: 16px;
+        right: 120px;
+        bottom: 44px;
         z-index: 9998;
         background: #ffffff;
-        padding: 8px 18px 10px 18px;
-        border-top: 1px solid #e2e8f0;
+        padding: 6px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 14px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
     }
     @media (max-width: 900px) {
         .fixed-hub-wrap { padding: 6px 10px 8px 54px; }
-        .main .block-container { padding-top: 235px !important; }
+        .main .block-container { padding-top: 235px !important; padding-bottom: 155px !important; }
         .school-title { font-size: 18px; }
         .main-avatar { width: 38px; height: 38px; }
+        [data-testid="stChatInput"] { left: 10px; right: 10px; bottom: 52px; }
     }
     </style>
     """,
@@ -433,149 +436,4 @@ st.markdown(
 active_id = st.session_state.active_agent_id
 active_agent = next((a for a in SPECIALIST_AGENTS if a["id"] == active_id), None)
 
-main_img = match_agent_image("main", images, 0)
-main_avatar_html = (
-    f'<img class="main-avatar" src="{main_img}" alt="Main Agent"/>'
-    if main_img
-    else '<div class="main-avatar">🧠</div>'
-)
-
-main_status_text = (
-    f"Attached To -> ✅ {active_agent['name']}"
-    if active_agent
-    else "Ready — Sawaal poochne par agent activate hoga"
-)
-
-if active_agent:
-    ax = active_agent["x"]
-    svg_lines = [
-        '<line x1="500" y1="0" x2="500" y2="12" stroke="#1b7f4b" stroke-width="3.5"/>',
-        f'<line x1="500" y1="12" x2="{ax}" y2="12" stroke="#1b7f4b" stroke-width="3.5"/>',
-        f'<line x1="{ax}" y1="12" x2="{ax}" y2="28" stroke="#1b7f4b" stroke-width="3.5"/>',
-    ]
-else:
-    svg_lines = [
-        '<line x1="500" y1="0" x2="500" y2="14" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
-        '<line x1="83" y1="14" x2="917" y2="14" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
-        '<line x1="83" y1="14" x2="83" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
-        '<line x1="250" y1="14" x2="250" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
-        '<line x1="417" y1="14" x2="417" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
-        '<line x1="583" y1="14" x2="583" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
-        '<line x1="750" y1="14" x2="750" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
-        '<line x1="917" y1="14" x2="917" y2="28" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
-    ]
-
-cards_html = []
-for idx, agent in enumerate(SPECIALIST_AGENTS):
-    is_active = agent["id"] == active_id
-    img_uri = match_agent_image(agent["id"], images, idx)
-    avatar_html = (
-        f'<img class="agent-avatar" src="{img_uri}" alt="{agent["name"]}"/>'
-        if img_uri
-        else f'<div class="agent-avatar">{agent["emoji"]}</div>'
-    )
-    badge_html = '<div class="tick-badge">✅ Active</div>' if is_active else '<div class="idle-badge">Ready</div>'
-    cls = "agent-node active" if is_active else "agent-node"
-    cards_html.append(
-        f'<div class="{cls}">{avatar_html}<div class="agent-name">{agent["name"]}</div>{badge_html}</div>'
-    )
-
-st.markdown(
-    f"""
-    <div class="fixed-hub-wrap">
-        <h1 class="school-title">🏫 Sultan Ul Uloom High School</h1>
-        <div class="main-hub-card">
-            {main_avatar_html}
-            <div>
-                <div class="main-hub-title">Main Agent</div>
-                <div class="main-hub-sub">{main_status_text}</div>
-            </div>
-        </div>
-        <svg viewBox="0 0 1000 28" style="width:100%;height:20px;display:block;">{"".join(svg_lines)}</svg>
-        <div class="agents-horizontal-row">
-            {"".join(cards_html)}
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-with st.sidebar:
-    st.header("Hub Status")
-    st.write(f"**Active Agent:** {'✅ ' + active_agent['name'] if active_agent else 'None (Ready)'}")
-    st.write(f"**Docs:** {len(docs)} | **Images:** {len(images)}")
-    st.write(f"**API Key:** {'Configured' if api_key else 'Missing'}")
-    st.write(f"**Contact:** {contact_info}")
-
-    if st.button("🧹 Clear Chat", use_container_width=True):
-        st.session_state.qa_history = []
-        st.session_state.active_agent_id = None
-        st.session_state.scroll_to_bottom = False
-        st.rerun()
-
-    if active_id == "principal":
-        pin_input = st.text_input("Principal / Staff PIN", type="password")
-        if pin_input == staff_pin:
-            st.session_state.staff_unlocked = True
-            st.success("Staff access unlocked.")
-        elif pin_input:
-            st.error("Galat PIN.")
-
-    if docs:
-        with st.expander("Loaded Docs"):
-            for d in docs:
-                status = f"ERR: {d['error']}" if d["error"] else f"{len(d['text'])} chars"
-                st.write(f"- `{d['name']}` ({status})")
-
-_, top_bar_right = st.columns([8, 2])
-with top_bar_right:
-    if st.session_state.qa_history and st.button("🧹 Clear Chat", key="clear_chat_top", use_container_width=True):
-        st.session_state.qa_history = []
-        st.session_state.active_agent_id = None
-        st.session_state.scroll_to_bottom = False
-        st.rerun()
-
-if active_id == "principal" and not st.session_state.staff_unlocked:
-    st.info("Main Agent ne sawaal Principal & Staff se route kiya hai - sidebar mein PIN (2026) enter karein.")
-
-for item in st.session_state.qa_history:
-    with st.chat_message("user"):
-        st.markdown(item["question"])
-    with st.chat_message("assistant"):
-        st.caption(f"Main Agent -> ✅ {item['routed_to']}")
-        st.markdown(item["answer"])
-
-st.markdown('<div id="chat-bottom"></div>', unsafe_allow_html=True)
-
-prompt = st.chat_input("Main Agent se sawaal poochein (kisi bhi agent ka topic)...")
-if prompt:
-    routed_id = route_question(prompt)
-    st.session_state.active_agent_id = routed_id
-    routed_agent = next(a for a in SPECIALIST_AGENTS if a["id"] == routed_id)
-
-    with st.spinner("Main Agent searching documents..."):
-        reply = ask_main_agent(prompt, routed_agent["name"], context_text, api_key, model_name)
-
-    st.session_state.qa_history.append(
-        {
-            "question": prompt,
-            "answer": reply,
-            "routed_to": routed_agent["name"],
-        }
-    )
-    st.session_state.scroll_to_bottom = True
-    st.rerun()
-
-if st.session_state.scroll_to_bottom:
-    st.components.v1.html(
-        """
-        <script>
-        const bottom = window.parent.document.getElementById("chat-bottom");
-        if (bottom) {
-            bottom.scrollIntoView({ behavior: "smooth", block: "end" });
-        }
-        </script>
-        """,
-        height=0,
-    )
-    st.session_state.scroll_to_bottom = False
+main
