@@ -274,6 +274,8 @@ if "qa_history" not in st.session_state:
     st.session_state.qa_history = []
 if "staff_unlocked" not in st.session_state:
     st.session_state.staff_unlocked = False
+if "scroll_to_latest" not in st.session_state:
+    st.session_state.scroll_to_latest = False
 
 api_key = get_secret("GEMINI_API_KEY")
 model_name = get_secret("GEMINI_MODEL", "gemini-2.5-flash")
@@ -285,40 +287,51 @@ context_text = build_context(docs)
 st.markdown(
     """
     <style>
-    .school-banner { text-align: center; padding: 6px 10px 2px 10px; }
-    .school-title { font-size: 38px; font-weight: 800; color: #0f3d2e; margin: 0; line-height: 1.15; }
+    .sticky-hub-wrap {
+        position: sticky;
+        top: 2.75rem;
+        z-index: 90;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 18px;
+        padding: 10px 14px 12px 14px;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.10);
+        margin-bottom: 14px;
+    }
+    .school-banner { text-align: center; padding: 2px 8px; }
+    .school-title { font-size: 28px; font-weight: 800; color: #0f3d2e; margin: 0; line-height: 1.15; }
     .main-hub-compact {
-        display: flex; align-items: center; justify-content: center; gap: 14px;
+        display: flex; align-items: center; justify-content: center; gap: 12px;
         background: linear-gradient(135deg, #0f3d2e 0%, #1b5e47 100%);
-        color: #ffffff; border-radius: 16px; padding: 10px 18px;
-        margin: 8px auto 2px auto; max-width: 480px;
+        color: #ffffff; border-radius: 14px; padding: 8px 16px;
+        margin: 6px auto 2px auto; max-width: 480px;
     }
     .main-avatar {
-        width: 54px; height: 54px; border-radius: 50%; object-fit: cover;
+        width: 46px; height: 46px; border-radius: 50%; object-fit: cover;
         border: 2px solid #a7f3d0; background: #ffffff;
-        display: flex; align-items: center; justify-content: center; font-size: 24px; color: #0f3d2e;
+        display: flex; align-items: center; justify-content: center; font-size: 22px; color: #0f3d2e;
     }
     .agent-node {
-        border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 12px;
-        background: #ffffff; text-align: center; min-height: 165px; opacity: 1;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 8px;
+        background: #ffffff; text-align: center; min-height: 122px; opacity: 1;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
     }
     .agent-node.active {
-        border: 3px solid #1b7f4b; background: #edf9f1; opacity: 1;
-        box-shadow: 0 8px 20px rgba(27, 127, 75, 0.22);
+        border: 2.5px solid #1b7f4b; background: #edf9f1; opacity: 1;
+        box-shadow: 0 6px 16px rgba(27, 127, 75, 0.22);
     }
     .agent-avatar {
-        width: 66px; height: 66px; border-radius: 50%; object-fit: cover;
-        margin: 0 auto 8px auto; display: flex; align-items: center; justify-content: center;
-        font-size: 28px; background: #f1f5f9; border: 2px solid #cbd5e1;
+        width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
+        margin: 0 auto 6px auto; display: flex; align-items: center; justify-content: center;
+        font-size: 22px; background: #f1f5f9; border: 2px solid #cbd5e1;
     }
     .tick-badge {
-        display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px;
-        font-size: 12px; font-weight: 700; background: #1b7f4b; color: #ffffff;
+        display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
+        font-size: 11px; font-weight: 700; background: #1b7f4b; color: #ffffff;
     }
     .idle-badge {
-        display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px;
-        font-size: 12px; background: #f1f5f9; color: #475569;
+        display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
+        font-size: 11px; background: #f1f5f9; color: #475569;
     }
     </style>
     """,
@@ -336,26 +349,9 @@ main_avatar_html = (
 )
 
 main_status_text = (
-    f"Attached To → ✅ {active_agent['name']}"
+    f"Attached To -> ✅ {active_agent['name']}"
     if active_agent
-    else "Ready — Sawaal poochne par agent activate hoga"
-)
-
-st.markdown(
-    '<div class="school-banner"><h1 class="school-title">🏫 Sultan Ul Uloom High School</h1></div>',
-    unsafe_allow_html=True,
-)
-st.markdown(
-    f"""
-    <div class="main-hub-compact">
-        {main_avatar_html}
-        <div style="text-align:left;">
-            <div style="font-size:17px;font-weight:700;">Main Agent</div>
-            <div style="font-size:12px;opacity:0.95;">{main_status_text}</div>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
+    else "Ready - Sawaal poochne par agent activate hoga"
 )
 
 if active_agent:
@@ -379,12 +375,7 @@ else:
         '<line x1="833" y1="24" x2="833" y2="56" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>',
     ]
 
-st.markdown(
-    f'<svg viewBox="0 0 1000 56" style="width:100%;height:48px;display:block;">{"".join(svg_lines)}</svg>',
-    unsafe_allow_html=True,
-)
-
-cols = st.columns(3)
+cards_html = []
 for idx, agent in enumerate(SPECIALIST_AGENTS):
     is_active = agent["id"] == active_id
     img_uri = match_agent_image(agent["id"], images, idx)
@@ -395,11 +386,31 @@ for idx, agent in enumerate(SPECIALIST_AGENTS):
     )
     badge_html = '<div class="tick-badge">✅ Active</div>' if is_active else '<div class="idle-badge">Ready</div>'
     cls = "agent-node active" if is_active else "agent-node"
-    with cols[idx % 3]:
-        st.markdown(
-            f'<div class="{cls}">{avatar_html}<div style="font-weight:700;font-size:15px;">{agent["name"]}</div>{badge_html}</div>',
-            unsafe_allow_html=True,
-        )
+    cards_html.append(
+        f'<div class="{cls}">{avatar_html}<div style="font-weight:700;font-size:13px;">{agent["name"]}</div>{badge_html}</div>'
+    )
+
+row1_html = f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;">{"".join(cards_html[:3])}</div>'
+row2_html = f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">{"".join(cards_html[3:])}</div>'
+
+st.markdown(
+    f"""
+    <div class="sticky-hub-wrap">
+        <div class="school-banner"><h1 class="school-title">🏫 Sultan Ul Uloom High School</h1></div>
+        <div class="main-hub-compact">
+            {main_avatar_html}
+            <div style="text-align:left;">
+                <div style="font-size:16px;font-weight:700;">Main Agent</div>
+                <div style="font-size:12px;opacity:0.95;">{main_status_text}</div>
+            </div>
+        </div>
+        <svg viewBox="0 0 1000 56" style="width:100%;height:38px;display:block;">{"".join(svg_lines)}</svg>
+        {row1_html}
+        {row2_html}
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 with st.sidebar:
     st.header("Hub Status")
@@ -411,6 +422,7 @@ with st.sidebar:
     if st.button("🧹 Clear Chat", use_container_width=True):
         st.session_state.qa_history = []
         st.session_state.active_agent_id = None
+        st.session_state.scroll_to_latest = False
         st.rerun()
 
     if active_id == "principal":
@@ -427,15 +439,16 @@ with st.sidebar:
                 status = f"ERR: {d['error']}" if d["error"] else f"{len(d['text'])} chars"
                 st.write(f"- `{d['name']}` ({status})")
 
-top_bar_left, top_bar_right = st.columns([8, 2])
+_, top_bar_right = st.columns([8, 2])
 with top_bar_right:
     if st.session_state.qa_history and st.button("🧹 Clear Chat", key="clear_chat_top", use_container_width=True):
         st.session_state.qa_history = []
         st.session_state.active_agent_id = None
+        st.session_state.scroll_to_latest = False
         st.rerun()
 
 if active_id == "principal" and not st.session_state.staff_unlocked:
-    st.info("Main Agent ne sawaal Principal & Staff se route kiya hai — sidebar mein PIN (2026) enter karein.")
+    st.info("Main Agent ne sawaal Principal & Staff se route kiya hai - sidebar mein PIN (2026) enter karein.")
 
 prompt = st.chat_input("Main Agent se sawaal poochein (kisi bhi agent ka topic)...")
 if prompt:
@@ -453,11 +466,28 @@ if prompt:
             "routed_to": routed_agent["name"],
         }
     )
+    st.session_state.scroll_to_latest = True
     st.rerun()
+
+st.markdown('<div id="latest-answer"></div>', unsafe_allow_html=True)
 
 for item in reversed(st.session_state.qa_history):
     with st.chat_message("user"):
         st.markdown(item["question"])
     with st.chat_message("assistant"):
-        st.caption(f"Main Agent → ✅ {item['routed_to']}")
+        st.caption(f"Main Agent -> ✅ {item['routed_to']}")
         st.markdown(item["answer"])
+
+if st.session_state.scroll_to_latest:
+    st.components.v1.html(
+        """
+        <script>
+        const target = window.parent.document.getElementById("latest-answer");
+        if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        </script>
+        """,
+        height=0,
+    )
+    st.session_state.scroll_to_latest = False
