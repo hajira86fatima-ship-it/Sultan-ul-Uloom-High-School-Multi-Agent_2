@@ -245,13 +245,11 @@ def ask_main_agent(
     client = genai.Client(api_key=api_key)
     instruction = (
         f"You are the Main Agent for Sultan Ul Uloom High School. "
-        f"All questions come to you first; search the provided documents and answer via the {routed_agent} Agent. "
-        "Only cite filenames that actually appear in Documents. Never invent prices, uniform colors/fabrics, or book titles. "
-        "IMPORTANT ESCALATION RULE: Whenever ANY requested detail (transport fee, uniform color/fabric, library books, book prices, or inquiry) "
-        "is missing or incomplete in Documents, clearly state what is missing and end with:\n"
-        "For further details, please contact us directly:\n"
-        "- Phone / WhatsApp: 8919365035 (https://wa.me/918919365035)\n"
-        "- Email: hajira86fatima@gmail.com"
+        f"Answer ONLY what the user asked via the {routed_agent} Agent in 2-4 short lines. "
+        "Do NOT write backticks, filenames, JSON keys, or internal agent codes (no `file.md`, no FINANCE_ADMIN_AGENT). "
+        "Do NOT add extra disclaimers about unrelated missing items (like transport, uniform, or books) unless the user specifically asked about them. "
+        "Only if the user's actual question cannot be answered from Documents, end with:\n"
+        "Contact: 8919365035 (https://wa.me/918919365035) | hajira86fatima@gmail.com"
     )
     full_prompt = f"{instruction}\n\nDocuments:\n{context}\n\nQuestion:\n{prompt}"
 
